@@ -110,13 +110,37 @@ function EcgTrace({ className }) {
  */
 function EcgWave() {
   return (
-    <div className="absolute inset-x-0 top-1/2 h-[38%] -translate-y-1/2 overflow-hidden" aria-hidden="true">
+    <div className="absolute inset-x-0 top-1/2 h-[38%] -translate-y-1/2 overflow-hidden">
       <EcgTrace className="absolute inset-0 w-full stroke-brand-400 opacity-20" />
       <div className="absolute inset-y-0 left-0 w-[35%] animate-ecg-window overflow-hidden mask-[linear-gradient(90deg,transparent,#000_80%,#000_97%,transparent)] motion-reduce:hidden">
         <div className="h-full w-[285.7143%] animate-ecg-hold">
           <EcgTrace className="w-full stroke-brand-400" />
         </div>
       </div>
+    </div>
+  );
+}
+
+/*
+ * Solid only behind the hub, then a long eased fade: a linear fade leaves a visible oval outline on the light
+ * hero. Radius (44% / 46%) x last stop (100%) must stay at or below 50%, or the layer shows a straight edge.
+ */
+const FEATHER =
+  "radial-gradient(ellipse 44% 46% at 50% 50%, #000 24%, rgb(0 0 0 / 0.86) 36%, rgb(0 0 0 / 0.62) 48%, rgb(0 0 0 / 0.36) 60%, rgb(0 0 0 / 0.16) 73%, rgb(0 0 0 / 0.05) 86%, transparent 100%)";
+
+/**
+ * Navy canvas behind the hub: dot grid, teal glow and ECG, feathered into the light hero by a radial mask.
+ * Only this layer is masked; connectors, hub, cards and ticker sit above it at full opacity.
+ */
+function FeatheredCanvas() {
+  return (
+    <div
+      className="ink-dots pointer-events-none absolute -inset-x-5 -inset-y-3 -z-10 sm:-inset-x-6 sm:-inset-y-8"
+      style={{ maskImage: FEATHER, WebkitMaskImage: FEATHER }}
+      aria-hidden="true"
+    >
+      <div className="absolute inset-0 bg-[radial-gradient(50%_55%_at_50%_50%,color-mix(in_oklab,var(--color-brand-600)_50%,transparent),transparent)]" />
+      <EcgWave />
     </div>
   );
 }
@@ -128,7 +152,7 @@ function Connector({ node, active }) {
       style={node.line}
       className={cn(
         "absolute top-1/2 left-1/2 h-[1.5px] w-(--len) origin-left rotate-(--angle) overflow-hidden transition-colors duration-200 sm:w-(--sm-len) sm:rotate-(--sm-angle)",
-        active ? "text-brand-400" : "text-ink-500",
+        active ? "text-brand-400" : "text-brand-500/60",
       )}
     >
       <span className="block h-full w-[calc(100%+10px)] animate-dash-flow bg-[repeating-linear-gradient(90deg,currentColor_0_5px,transparent_5px_10px)]" />
@@ -153,21 +177,21 @@ function Node({ node, active, onSelect }) {
         whileTap={{ scale: 0.98 }}
         transition={{ type: "spring", stiffness: 420, damping: 28 }}
         className={cn(
-          "flex min-h-[60px] w-full flex-col items-center justify-center gap-1 rounded-lg border py-1.5 text-center backdrop-blur-md transition-[background-color,border-color] duration-200 focus-visible:outline-brand-400 sm:flex-row sm:justify-start sm:gap-2 sm:rounded-xl sm:px-2 sm:py-2.5 sm:text-left",
-          active ? "border-brand-400 bg-brand-800/70" : "border-white/15 bg-ink-800/70",
+          "flex min-h-[60px] w-full flex-col items-center justify-center gap-1 rounded-lg border bg-ink-950/90 py-1 text-center text-white backdrop-blur-md transition-colors duration-200 hover:border-brand-400 focus-visible:outline-brand-600 sm:flex-row sm:justify-start sm:gap-2 sm:rounded-xl sm:px-2 sm:py-2.5 sm:text-left",
+          active ? "border-brand-400 shadow-[0_0_24px_-4px_rgb(38_185_199/0.45)]" : "border-slate-700/80 shadow-lg",
         )}
       >
         <span
           className={cn(
-            "flex shrink-0 items-center justify-center rounded-md transition-colors duration-200 sm:size-8",
-            active ? "text-brand-400 sm:bg-brand-400 sm:text-ink-950" : "text-brand-400 sm:bg-white/10",
+            "flex size-5 shrink-0 items-center justify-center rounded-md transition-colors duration-200 sm:size-8",
+            active ? "bg-brand-400 text-ink-950" : "text-brand-400 sm:bg-white/10",
           )}
         >
           <Icon className="size-4 sm:size-[18px]" aria-hidden="true" />
         </span>
         <span className="min-w-0">
-          <span className="block text-[10.5px] leading-tight font-semibold tracking-tighter whitespace-nowrap text-white sm:text-[13px] sm:tracking-tight">{node.label}</span>
-          <span className={cn("mt-0.5 block text-[10px] leading-tight tracking-tight whitespace-nowrap sm:text-[11px]", active ? "text-brand-200" : "text-ink-200")}>
+          <span className="block text-[10.5px] leading-tight font-semibold tracking-tighter whitespace-nowrap sm:text-[13px] sm:tracking-tight">{node.label}</span>
+          <span className={cn("mt-0.5 block text-[10px] leading-tight tracking-tight whitespace-nowrap sm:text-[11px]", active ? "text-brand-300" : "text-ink-200")}>
             {node.tag}
           </span>
         </span>
@@ -177,7 +201,8 @@ function Node({ node, active, onSelect }) {
 }
 
 /**
- * Homepage hero centrepiece: six Bitots modules wired to one core over a left-to-right ECG sweep. Hovering,
+ * Homepage hero centrepiece: six Bitots modules wired to one core over a left-to-right ECG sweep. It has no
+ * frame of its own: a feathered navy canvas glows behind the hub and dissolves into the light hero. Hovering,
  * focusing or tapping a module lights its connection and shows that module's data path in the ticker.
  * Everything renders on the server at full opacity; the loops animate `transform`/`opacity` only and
  * stop under reduced motion (global rule in globals.css).
@@ -190,14 +215,10 @@ export default function HealthTechVisual({ className }) {
     <div
       role="group"
       aria-label="How Bitots modules connect to one patient record"
-      className={cn("w-full overflow-hidden rounded-2xl border border-slate-800/80 bg-ink-950 shadow-2xl", className)}
+      className={cn("w-full bg-transparent", className)}
     >
-      <div className="ink-dots relative isolate aspect-[335/224] sm:aspect-[600/440]">
-        <div
-          className="absolute inset-0 -z-10 bg-[radial-gradient(60%_65%_at_50%_50%,color-mix(in_oklab,var(--color-brand-600)_45%,transparent),transparent)]"
-          aria-hidden="true"
-        />
-        <EcgWave />
+      <div className="relative isolate aspect-[335/224] sm:aspect-[600/440]">
+        <FeatheredCanvas />
         {NODES.map((n) => (
           <Connector key={n.id} node={n} active={n.id === activeId} />
         ))}
@@ -217,8 +238,12 @@ export default function HealthTechVisual({ className }) {
         </ul>
       </div>
 
-      <div className="flex h-10 items-center gap-2 border-t border-white/10 bg-ink-900 px-2.5 text-[11px] tracking-tight sm:h-12 sm:gap-2.5 sm:px-5 sm:text-[13px] sm:tracking-normal">
-        <span className="size-1.5 shrink-0 rounded-full bg-brand-400" aria-hidden="true" />
+      {/* fixed width, so the pill does not resize as the trail changes; pulled up into the space under the lower cards */}
+      <div className="relative mx-auto flex h-9 w-full max-w-[20rem] items-center justify-center gap-2 rounded-full border border-slate-700/80 bg-ink-950/90 px-3 text-[11px] tracking-tight text-white shadow-lg backdrop-blur-md sm:-mt-5 sm:h-10 sm:max-w-[26rem] sm:gap-2.5 sm:px-5 sm:text-[13px] sm:tracking-normal">
+        <span className="relative size-2 shrink-0" aria-hidden="true">
+          <span className="absolute inset-0 animate-step-pulse rounded-full bg-brand-400 motion-reduce:hidden" />
+          <span className="absolute inset-0 rounded-full bg-brand-400" />
+        </span>
         <p className="flex min-w-0 gap-1.5 whitespace-nowrap" aria-live="polite">
           <span className="font-semibold text-brand-400">Live Sync:</span>
           <AnimatePresence mode="wait" initial={false}>
@@ -228,7 +253,7 @@ export default function HealthTechVisual({ className }) {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -5 }}
               transition={{ duration: 0.14 }}
-              className="truncate font-medium text-ink-100"
+              className="truncate font-medium"
             >
               {active.trail}
             </motion.span>
