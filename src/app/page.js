@@ -8,12 +8,13 @@ import BenefitsSection from "@/components/sections/BenefitsSection";
 import ComparisonSection from "@/components/sections/ComparisonSection";
 import BookDemoSection from "@/components/sections/BookDemoSection";
 import FAQSection from "@/components/sections/FAQSection";
+import ImplementationTracker from "@/components/sections/ImplementationTracker";
 import RegionsSection from "@/components/sections/RegionsSection";
 import FinalCTA from "@/components/sections/FinalCTA";
 import TestimonialsSection from "@/components/TestimonialsSection";
 import JsonLd from "@/components/seo/JsonLd";
 import { FAQS } from "@/data/faqs";
-import { HERO_SCREEN, SCREENS } from "@/data/screenshots";
+import { SCREENS } from "@/data/screenshots";
 import { siteConfig } from "@/lib/siteConfig";
 
 const title = "Bitots HIMS — Hospital Management Software for India";
@@ -78,7 +79,7 @@ const softwareJsonLd = {
     { "@type": "Country", name: "India" },
     ...siteConfig.regions.map((r) => ({ "@type": r.schemaType, name: r.schemaName })),
   ],
-  screenshot: [HERO_SCREEN, ...SCREENS].map((s) => ({
+  screenshot: SCREENS.map((s) => ({
     "@type": "ImageObject",
     url: `${siteConfig.siteUrl}${s.image.src}`,
     width: s.image.width,
@@ -129,6 +130,7 @@ export default function Home() {
       <BenefitsSection />
       <ComparisonSection />
       <RegionsSection />
+      <ImplementationTracker />
       <TestimonialsSection />
       <BookDemoSection />
       <FAQSection />

@@ -75,7 +75,7 @@ export const siteConfig = {
   ],
 
   // Static dates (Cache Components forbids reading the clock during prerender)
-  lastUpdated: "2026-12-11",
+  lastUpdated: "2026-12-13",
   copyrightYear: 2026,
 
   defaultWhatsAppMessage: "Hi Bitots team, I'd like to know more about Bitots HIMS for our hospital.",

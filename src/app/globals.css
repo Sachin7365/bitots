@@ -45,17 +45,56 @@
 
   --animate-faq-in: faq-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
   --animate-map-pulse: map-pulse 2.8s cubic-bezier(0, 0, 0.2, 1) infinite;
-  --animate-hotspot-pulse: hotspot-pulse 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+  --animate-hub-sonar: hub-sonar 3.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+  --animate-ecg-window: ecg-window 4s linear infinite;
+  --animate-ecg-hold: ecg-hold 4s linear infinite;
+  --animate-dash-flow: dash-flow 0.9s linear infinite;
+  --animate-step-pulse: step-pulse 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
 
-  /* gentler ring for the hero dashboard markers: transform + opacity only */
-  @keyframes hotspot-pulse {
+  /* HealthTechVisual (homepage hero): every loop is transform/opacity only */
+  @keyframes hub-sonar {
     from {
-      opacity: 0.65;
+      opacity: 0.6;
       transform: scale(1);
     }
     to {
       opacity: 0;
-      transform: scale(1.9);
+      transform: scale(2.5);
+    }
+  }
+  /* the lit window (35% of the stage) crosses left to right; ecg-hold cancels that movement for the trace inside */
+  @keyframes ecg-window {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(285.7143%);
+    }
+  }
+  @keyframes ecg-hold {
+    from {
+      transform: translateX(35%);
+    }
+    to {
+      transform: translateX(-100%);
+    }
+  }
+  /* one 10px dash period, flowing toward the hub */
+  @keyframes dash-flow {
+    to {
+      transform: translateX(-10px);
+    }
+  }
+
+  /* active milestone and status dot on ImplementationTracker */
+  @keyframes step-pulse {
+    from {
+      opacity: 0.6;
+      transform: scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: scale(1.7);
     }
   }
 

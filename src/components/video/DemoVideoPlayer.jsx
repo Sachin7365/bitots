@@ -6,7 +6,7 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { BedDouble, Fingerprint, LayoutDashboard, MousePointerClick, Play, Receipt, VideoOff } from "lucide-react";
 import TiltCard from "@/components/motion/TiltCard";
-import { HERO_SCREEN } from "@/data/screenshots";
+import { DASHBOARD_SCREEN } from "@/data/screenshots";
 import { PLAY_WALKTHROUGH } from "@/lib/demoEvents";
 import { siteConfig } from "@/lib/siteConfig";
 import { cn } from "@/lib/ui";
@@ -134,7 +134,7 @@ export default function DemoVideoPlayer() {
                     <img src={posterSrc} alt="" className="absolute inset-0 size-full object-cover" />
                   ) : (
                     <Image
-                      src={HERO_SCREEN.image}
+                      src={DASHBOARD_SCREEN.image}
                       alt=""
                       fill
                       sizes="(min-width: 1024px) 860px, 100vw"

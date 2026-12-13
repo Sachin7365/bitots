@@ -2,7 +2,7 @@ import { iconFor } from "@/lib/moduleIcons";
 
 /**
  * One colour per Bitots module, keyed by the module ids in MODULE_OPTIONS (src/lib/leads.js).
- * Used by the homepage suite strip and testimonial module badges, so a module keeps the same colour
+ * Used by the testimonial module badges, so a module keeps the same colour
  * wherever it is tagged. Text uses -800 shades on -50 fills for contrast; icons use -700.
  */
 export const MODULE_TONES = {
@@ -20,6 +20,3 @@ export function moduleTone(id) {
   if (!t) return { short: id, href: null, badge: "bg-slate-50 text-slate-800 ring-slate-200", icon: "text-slate-600", Icon: iconFor(null) };
   return { ...t, Icon: iconFor(t.href) };
 }
-
-/** The six modules in suite order, resolved once at module scope (icons are components). */
-export const SUITE_MODULES = Object.keys(MODULE_TONES).map((id) => ({ id, ...moduleTone(id) }));

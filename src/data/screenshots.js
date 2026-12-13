@@ -9,13 +9,27 @@ import registration from "../../public/screenshots/patient-registration.jpg";
 import abhaCreate from "../../public/screenshots/abha-verify-create.jpg";
 import onlineQr from "../../public/screenshots/scan-share-online-registration.jpg";
 
-export const HERO_SCREEN = {
+export const DASHBOARD_SCREEN = {
   image: dashboard,
   alt: "Bitots HIMS admin dashboard showing total registrations, revenue collected, pending payments, average bill value, collection rate, and registration and revenue trend charts",
   caption: "Admin dashboard: registrations, collections, pending payments and collection rate for any date range.",
 };
 
 export const SCREENS = [
+  {
+    id: "dashboard",
+    label: "Owner dashboard",
+    title: "The day's collections and dues on one screen",
+    body: DASHBOARD_SCREEN.caption,
+    points: [
+      "Pending payments and the count of unpaid bills sit beside what was collected",
+      "Pick a day, a week or a quarter, and every figure and chart follows that range",
+      "Day-wise revenue trend shows slow days and spikes",
+      "Registration, IPD, billing, OPD slips and MIS reports in one sidebar",
+    ],
+    image: DASHBOARD_SCREEN.image,
+    alt: DASHBOARD_SCREEN.alt,
+  },
   {
     id: "registration",
     label: "Patient registration",

@@ -1,5 +1,5 @@
 import { BedDouble, FileCheck2, HeartPulse, Receipt, Stethoscope, Users } from "lucide-react";
-import { HERO_SCREEN, SCREENS } from "@/data/screenshots";
+import { DASHBOARD_SCREEN, SCREENS } from "@/data/screenshots";
 
 const registration = SCREENS.find((s) => s.id === "registration");
 
@@ -35,7 +35,7 @@ export const himsPage = {
   },
   shots: [
     { image: registration.image, alt: registration.alt, caption: "Patient registration: search, demographics, ABHA and address on one form." },
-    { image: HERO_SCREEN.image, alt: HERO_SCREEN.alt, caption: "Admin dashboard: registrations, collections and pending payments for a date range." },
+    { image: DASHBOARD_SCREEN.image, alt: DASHBOARD_SCREEN.alt, caption: "Admin dashboard: registrations, collections and pending payments for a date range." },
   ],
   workflow: {
     eyebrow: "How it runs",

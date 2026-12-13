@@ -10,8 +10,8 @@ export default function ProductScreens() {
           id="screens-heading"
           align="center"
           eyebrow="Real screens"
-          title="The registration desk, as your staff will see it"
-          lead="Screenshots from Bitots HIMS. Patient registration, ABHA creation and Scan & Share all start from the same desk."
+          title="The screens your owners and staff will use"
+          lead="Screenshots from Bitots HIMS: the owner dashboard, then patient registration, ABHA creation and Scan & Share from one desk."
         />
         <div className="mt-12">
           <ScreensGallery />
