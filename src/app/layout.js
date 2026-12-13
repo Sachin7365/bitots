@@ -25,7 +25,7 @@ export const metadata = {
   metadataBase: new URL(siteConfig.siteUrl),
   title: {
     default: `${siteConfig.productName} — ABDM-Ready Hospital Management Software in India`,
-    template: `%s | ${siteConfig.name}`,
+    template: `%s | ${siteConfig.brandName}`,
   },
   description: siteConfig.description,
   applicationName: siteConfig.productName,
@@ -51,9 +51,10 @@ const organizationJsonLd = {
   "@context": "https://schema.org",
   "@type": "Organization",
   "@id": `${siteConfig.siteUrl}/#organization`,
-  name: siteConfig.legalName,
-  alternateName: siteConfig.name,
+  name: siteConfig.brandName,
+  legalName: siteConfig.legalName,
   url: siteConfig.siteUrl,
+  sameAs: Object.values(siteConfig.socialLinks),
   logo: {
     "@type": "ImageObject",
     url: `${siteConfig.siteUrl}${siteConfig.logo.src}`,

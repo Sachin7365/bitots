@@ -1,27 +1,26 @@
 "use client";
 
 import { Play } from "lucide-react";
-import { PLAY_WALKTHROUGH, scrollToId } from "@/lib/demoEvents";
+import { PLAY_WALKTHROUGH, scrollToId, WALKTHROUGH_PLAYER_ID } from "@/lib/demoEvents";
 import { siteConfig } from "@/lib/siteConfig";
 import { cn } from "@/lib/ui";
 
 const minutes = siteConfig.demoVideo.duration.replace(/^0/, ""); // "02:27" -> "2:27"
 
 /**
- * Compact hero trigger: scrolls to #walkthrough and starts the video inside the same click (so playback
- * with sound is allowed). Without JavaScript it is a plain link to the section.
+ * Compact hero trigger: centres the video frame on screen and starts it inside the same click (so playback
+ * with sound is allowed). Without JavaScript it is a plain link to the frame.
  */
 export default function WatchWalkthroughButton({ className }) {
   const onClick = (e) => {
-    if (!document.getElementById("walkthrough")) return;
+    if (!scrollToId(WALKTHROUGH_PLAYER_ID, "center")) return;
     e.preventDefault();
-    window.dispatchEvent(new Event(PLAY_WALKTHROUGH));
-    scrollToId("walkthrough");
+    window.dispatchEvent(new CustomEvent(PLAY_WALKTHROUGH));
   };
 
   return (
     <a
-      href="#walkthrough"
+      href={`#${WALKTHROUGH_PLAYER_ID}`}
       onClick={onClick}
       className={cn(
         "group inline-flex min-h-[48px] items-center justify-center gap-2.5 rounded-full border-2 border-ink-950 bg-white py-1 pr-4 pl-1.5 text-[15px] font-semibold text-ink-950 transition-colors duration-150 hover:bg-ink-950 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",

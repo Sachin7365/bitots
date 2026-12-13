@@ -10,6 +10,10 @@ import { primaryPhone } from "@/lib/siteConfig";
  * 200 { ok: true, reference, mode }   ·   422 { ok: false, error, fieldErrors }   ·   4xx/5xx { ok: false, error }
  */
 
+// Inbox for lead alerts. Server-only: never return it in a response or move it to siteConfig, which ships to the
+// browser. The public address is siteConfig.email.
+const receiverEmail = process.env.LEAD_RECEIVER_EMAIL || "kumarsachin42512@gmail.com";
+
 const MAX_BODY_BYTES = 16 * 1024;
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_MAX = 5;
@@ -80,7 +84,7 @@ export async function POST(request) {
   }
 
   const lead = { ...data, reference: referenceId(), receivedAt: new Date().toISOString() };
-  const result = await deliverLead(lead);
+  const result = await deliverLead(lead, { receiverEmail });
 
   if (result.mode === "failed") {
     return json({ ok: false, error: `We couldn't send your request just now. ${FALLBACK}` }, 502);

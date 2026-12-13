@@ -19,7 +19,7 @@ export const metadata = pageMetadata({
   path: "/about",
   keywords: [
     "about Bitots",
-    "Bitots Healthcare Software",
+    siteConfig.legalName,
     "hospital software company India",
     "HIMS company Mumbai",
     "hospital software Noida",
@@ -99,6 +99,7 @@ const aboutJsonLd = {
 
 function Facts() {
   const facts = [
+    { label: "Company", value: siteConfig.legalName },
     { label: "What we build", value: "HIMS · LIMS · RIS · Pharmacy" },
     { label: "Standards", value: "ABDM M1–M3 · PM-JAY · NHCX · GST" },
     { label: "On the ground", value: "Mumbai · Noida · Bihar" },
@@ -129,7 +130,7 @@ export default function AboutPage() {
       <PageHeader
         crumb="About"
         title="We build hospital software for the way Indian hospitals actually run."
-        lead="Bitots makes one system for the reception desk, the wards, the lab, radiology, the pharmacy and the accounts office — for hospitals, nursing homes, clinics and diagnostic labs across India."
+        lead={`${siteConfig.legalName} makes one system for the reception desk, the wards, the lab, radiology, the pharmacy and the accounts office — for hospitals, nursing homes, clinics and diagnostic labs across India.`}
         aside={<Facts />}
       />
 

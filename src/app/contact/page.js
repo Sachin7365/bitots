@@ -6,6 +6,7 @@ import ServiceCoverageMap from "@/components/ServiceCoverageMap";
 import { Phone } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import PageHeader from "@/components/ui/PageHeader";
+import SocialLinks from "@/components/ui/SocialLinks";
 import { breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
 import { primaryPhone, siteConfig, whatsappLink } from "@/lib/siteConfig";
 import { btn, cn } from "@/lib/ui";
@@ -38,7 +39,8 @@ const contactJsonLd = {
   mainEntity: {
     "@id": `${siteConfig.siteUrl}/#organization`,
     "@type": "Organization",
-    name: siteConfig.legalName,
+    name: siteConfig.brandName,
+    legalName: siteConfig.legalName,
     email: siteConfig.email,
     telephone: siteConfig.phones.map((p) => p.e164),
     contactPoint: siteConfig.phones.map((p) => ({
@@ -114,6 +116,15 @@ export default function ContactPage() {
             <div>
               <h2 className="font-sans text-[13px] font-semibold tracking-normal text-ink-950">Reach us directly</h2>
               <ContactList className="mt-3" />
+            </div>
+
+            <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+              <div>
+                <h2 className="font-sans text-[13px] font-semibold tracking-normal text-ink-950">Company</h2>
+                <p className="mt-2 text-lg font-semibold text-ink-950">{siteConfig.legalName}</p>
+                <p className="mt-0.5 text-sm text-slate-600">Follow us on LinkedIn and Facebook.</p>
+              </div>
+              <SocialLinks />
             </div>
 
             <div className="rounded-lg border border-slate-200 bg-white p-5">

@@ -51,7 +51,7 @@ export const metadata = {
     type: "website",
     locale: "en_IN",
     url: "/",
-    siteName: siteConfig.legalName,
+    siteName: siteConfig.brandName,
     title,
     description,
   },

@@ -13,8 +13,8 @@ if (!/^https?:\/\/[^/\s]+$/.test(SITE_URL)) {
  * Central site + contact configuration. Every CTA, JSON-LD block, navbar and footer reads from here.
  */
 export const siteConfig = {
-  name: "Bitots",
-  legalName: "Bitots Healthcare Software",
+  brandName: "Bitots", // short UI labels, og:site_name and JSON-LD `name`
+  legalName: "Bitots Pvt. Ltd.", // registered entity: footer legal line, /about, /contact and JSON-LD `legalName`
   productName: "Bitots HIMS",
   description:
     "Bitots HIMS is hospital management software for Indian hospitals, nursing homes, clinics, diagnostic labs and imaging centres — OPD, IPD, central billing, pathology lab (LIMS), radiology (RIS), pharmacy, ABDM/ABHA and Ayushman Bharat PM-JAY / NHCX in one system. On-ground support in Mumbai, Noida and Bihar.",
@@ -32,7 +32,14 @@ export const siteConfig = {
     { label: "Alternate", display: "+91 7367933474", e164: "+917367933474" },
   ],
   whatsappNumber: "918796872664", // digits only, country code first (wa.me links)
+  // The only address shown publicly. Demo requests go to a separate inbox, set server-side (see api/demo-request).
   email: "info@bitots.com",
+
+  // Official profiles: SocialLinks (footer, /contact) and `sameAs` in the Organization JSON-LD.
+  socialLinks: {
+    linkedin: "https://www.linkedin.com/company/bitots/",
+    facebook: "https://www.facebook.com/share/1FPVhDPy3e/",
+  },
 
   // Only what we can stand behind: where the team implements and supports hospitals on the ground.
   regions: [

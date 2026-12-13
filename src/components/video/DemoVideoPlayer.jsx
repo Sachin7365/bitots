@@ -3,11 +3,12 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { flushSync } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { BedDouble, Fingerprint, LayoutDashboard, MousePointerClick, Play, Receipt, VideoOff } from "lucide-react";
 import TiltCard from "@/components/motion/TiltCard";
 import { DASHBOARD_SCREEN } from "@/data/screenshots";
-import { PLAY_WALKTHROUGH } from "@/lib/demoEvents";
+import { PLAY_WALKTHROUGH, scrollToId, WALKTHROUGH_PLAYER_ID } from "@/lib/demoEvents";
 import { siteConfig } from "@/lib/siteConfig";
 import { cn } from "@/lib/ui";
 
@@ -35,12 +36,28 @@ function resolveSource(url) {
 }
 const SOURCE = resolveSource(externalUrl);
 
+const MIN_VISIBLE = 0.25; // playback pauses once less than this share of the frame is on screen
+
+function isOnScreen(el) {
+  const { top, bottom, height } = el.getBoundingClientRect();
+  return Math.min(bottom, window.innerHeight) - Math.max(top, 0) >= height * MIN_VISIBLE;
+}
+
+/** Pause without touching currentTime, so Play resumes from the same second. Fullscreen and PiP keep playing. */
+function pauseOffScreen(v) {
+  if (!v || v.paused || v.ended) return;
+  if (document.fullscreenElement === v || v.webkitDisplayingFullscreen || document.pictureInPictureElement === v) return;
+  v.pause();
+}
+
 /**
  * Cinema-frame walkthrough player with clickable chapters. The <video> is mounted from the start with
  * preload="metadata" (a small range request), so Play can call video.play() inside the click itself and a
  * missing file is detected before anyone clicks — the frame then shows a fallback, never a black box.
+ * Scrolling the frame away pauses the native player (an external YouTube/Vimeo embed is not paused).
  */
 export default function DemoVideoPlayer() {
+  const frameRef = useRef(null);
   const videoRef = useRef(null);
   const [started, setStarted] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -64,12 +81,44 @@ export default function DemoVideoPlayer() {
     v.play().catch(() => {}); // blocked autoplay just leaves the native controls for a second tap
   };
 
+  // On phones the chapter list can be on screen without the frame: bring the frame back before playing.
+  const playChapter = (seconds) => {
+    if (!isOnScreen(frameRef.current)) scrollToId(WALKTHROUGH_PLAYER_ID, "center");
+    playFrom(seconds);
+  };
+
   // Hero "Watch walkthrough" button: the event fires inside that click, so play() keeps the user's gesture.
-  const onPlayRequest = useEffectEvent(() => playFrom(0));
+  // A video paused part-way resumes; otherwise it starts from the beginning.
+  const onPlayRequest = useEffectEvent(() => {
+    const v = videoRef.current;
+    flushSync(() => playFrom(v && !v.ended ? v.currentTime : 0)); // commit now: a hidden video cannot take focus
+    v?.focus({ preventScroll: true });
+  });
   useEffect(() => {
     const onPlay = () => onPlayRequest();
     window.addEventListener(PLAY_WALKTHROUGH, onPlay);
     return () => window.removeEventListener(PLAY_WALKTHROUGH, onPlay);
+  }, []);
+
+  // Pause when the frame leaves the screen. The observer only reports crossings, so `scrollend` covers playback
+  // that began off screen: the hero click starts it at once, and the visitor may interrupt the scroll.
+  useEffect(() => {
+    const frame = frameRef.current;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.intersectionRatio < MIN_VISIBLE) pauseOffScreen(videoRef.current);
+      },
+      { threshold: MIN_VISIBLE },
+    );
+    const onScrollEnd = () => {
+      if (!isOnScreen(frame)) pauseOffScreen(videoRef.current);
+    };
+    observer.observe(frame);
+    document.addEventListener("scrollend", onScrollEnd);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("scrollend", onScrollEnd);
+    };
   }, []);
 
   const onTimeUpdate = (e) => {
@@ -82,7 +131,12 @@ export default function DemoVideoPlayer() {
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-8">
       {/* ── cinema frame ── */}
       <TiltCard className="min-w-0">
-        <div className="ink-dots rounded-xl p-2 shadow-[0_32px_64px_-36px_rgb(1_0_42/0.55)] sm:p-3">
+        {/* scroll-mb balances scroll-mt, so block: "center" lands the frame mid-screen below the navbar */}
+        <div
+          ref={frameRef}
+          id={WALKTHROUGH_PLAYER_ID}
+          className="ink-dots scroll-mt-24 scroll-mb-20 rounded-xl p-2 shadow-[0_32px_64px_-36px_rgb(1_0_42/0.55)] sm:p-3"
+        >
           <div className="flex h-9 items-center justify-between gap-3 px-1.5 sm:px-2">
             <span className="flex items-center gap-1.5" aria-hidden="true">
               <span className="size-2.5 rounded-full bg-ink-700" />
@@ -205,7 +259,7 @@ export default function DemoVideoPlayer() {
               <li key={c.at}>
                 <motion.button
                   type="button"
-                  onClick={() => playFrom(c.at)}
+                  onClick={() => playChapter(c.at)}
                   disabled={failed}
                   whileHover={failed ? undefined : { y: -2 }}
                   transition={{ type: "spring", stiffness: 420, damping: 30 }}

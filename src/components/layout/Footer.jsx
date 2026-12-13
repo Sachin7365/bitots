@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { FaWhatsapp } from "react-icons/fa";
 import Logo from "@/components/ui/Logo";
+import SocialLinks from "@/components/ui/SocialLinks";
 import { BOOK_DEMO_HREF, locationLinks, productLinks, siteConfig, solutionLinks, whatsappLink } from "@/lib/siteConfig";
 
 const products = [
@@ -48,7 +49,8 @@ export default function Footer() {
     <footer className="border-t border-slate-200 bg-surface">
       <div className="container-page grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_0.8fr_1.1fr]">
         <div>
-          <Logo />
+          {/* <Logo /> */}
+          <h3 className="font-bold text-black text-lg">Bitots  Pvt. Ltd.</h3>
           <p className="mt-4 max-w-xs text-sm leading-relaxed">
             Hospital management software for Indian hospitals, nursing homes, clinics and diagnostic labs.
           </p>
@@ -107,13 +109,14 @@ export default function Footer() {
               </a>
             </li>
           </ul>
+          <SocialLinks className="mt-4" />
         </Column>
       </div>
 
       <div className="border-t border-slate-200">
         <div className="container-page flex flex-col gap-2 py-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
           <p>
-            © {siteConfig.copyrightYear} {siteConfig.legalName}
+            © {siteConfig.copyrightYear} {siteConfig.legalName} All rights reserved.
           </p>
           <p>ABDM, ABHA, PM-JAY and NHCX are programmes of the National Health Authority, Government of India.</p>
         </div>

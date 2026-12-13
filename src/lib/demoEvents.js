@@ -8,13 +8,19 @@
 export const PLAY_WALKTHROUGH = "bitots:play-walkthrough";
 export const PREFILL_DEMO = "bitots:prefill-demo";
 
+/** DOM id of the video frame itself (not its section), so scrolling to it brings the whole player on screen. */
+export const WALKTHROUGH_PLAYER_ID = "walkthrough-player";
+
 const smooth = () => (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
 
-/** Scroll to an element by id and record the hash without adding a history entry. Returns false if absent. */
-export function scrollToId(id) {
+/**
+ * Scroll to an element by id and record the hash without adding a history entry. Returns false if absent.
+ * @param {"start"|"center"} [block]
+ */
+export function scrollToId(id, block = "start") {
   const el = document.getElementById(id);
   if (!el) return false;
-  el.scrollIntoView({ behavior: smooth(), block: "start" });
+  el.scrollIntoView({ behavior: smooth(), block });
   window.history.replaceState(null, "", `#${id}`);
   return true;
 }

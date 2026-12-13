@@ -13,7 +13,7 @@ export function pageMetadata({ title, description, path, keywords = [] }) {
       type: "website",
       locale: "en_IN",
       url: path,
-      siteName: siteConfig.legalName,
+      siteName: siteConfig.brandName,
       title,
       description,
     },
@@ -52,7 +52,8 @@ function provider() {
   return {
     "@type": "Organization",
     "@id": ORG_ID,
-    name: siteConfig.legalName,
+    name: siteConfig.brandName,
+    legalName: siteConfig.legalName,
     url: siteConfig.siteUrl,
     logo: `${siteConfig.siteUrl}${siteConfig.logo.src}`,
     email: siteConfig.email,

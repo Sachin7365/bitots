@@ -13,7 +13,7 @@ const WEBHOOK_TIMEOUT_MS = 6000;
 
 /** SMTP settings from env, or null when any required value is missing. */
 function smtpConfig() {
-  const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_SECURE, SMTP_FROM, LEAD_RECEIVER_EMAIL } = process.env;
+  const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_SECURE, SMTP_FROM } = process.env;
   if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) return null;
   const port = Number(SMTP_PORT) || 587;
   return {
@@ -26,8 +26,7 @@ function smtpConfig() {
       greetingTimeout: 10_000,
       socketTimeout: 15_000,
     },
-    from: SMTP_FROM || `"Bitots Website" <${SMTP_USER}>`,
-    to: LEAD_RECEIVER_EMAIL || siteConfig.email,
+    from: SMTP_FROM || `"Bitots Website" <${SMTP_USER || siteConfig.email}>`,
   };
 }
 
@@ -132,10 +131,10 @@ function htmlEmail(lead) {
 </body></html>`;
 }
 
-async function sendEmail(config, lead) {
+async function sendEmail(config, lead, receiverEmail) {
   await getTransporter(config).sendMail({
     from: config.from,
-    to: config.to,
+    to: receiverEmail,
     replyTo: lead.email || undefined,
     subject: subjectFor(lead),
     text: textEmail(lead),
@@ -176,16 +175,16 @@ export function formatLeadForConsole(lead) {
 }
 
 /**
- * Deliver a validated lead. Returns
+ * Deliver a validated lead; the email goes to `receiverEmail` (chosen by the route handler). Returns
  *   { mode: "email" | "webhook" | "dev-logged" | "failed", email, webhook }
  * where email / webhook are "sent" | "failed" | "skipped".
  */
-export async function deliverLead(lead) {
+export async function deliverLead(lead, { receiverEmail }) {
   const smtp = smtpConfig();
   const webhookUrl = process.env.LEAD_WEBHOOK_URL;
 
   const [email, webhook] = await Promise.allSettled([
-    smtp ? sendEmail(smtp, lead) : Promise.resolve("skipped"),
+    smtp ? sendEmail(smtp, lead, receiverEmail) : Promise.resolve("skipped"),
     webhookUrl ? postWebhook(webhookUrl, lead) : Promise.resolve("skipped"),
   ]);
 
