@@ -1,30 +1,33 @@
 /**
  * Server-only lead delivery for POST /api/demo-request.
- *   1. Email alert to the Bitots team via SMTP (nodemailer).
- *   2. Optional JSON POST to LEAD_WEBHOOK_URL (Google Sheets Apps Script, CRM, Zapier, ...).
- * Both run concurrently; a webhook failure never blocks or fails the email.
+ *   1. JSON POST to LEADS_WEBHOOK_URL over HTTPS (Google Apps Script, Web3Forms, CRM, Zapier, ...).
+ *      Port 443 is open on every host, so this works where outbound SMTP is blocked.
+ *   2. Email alert to the Bitots team via SMTP (nodemailer).
+ * Configured channels run concurrently and the first success answers the visitor, so a blocked SMTP port never
+ * delays a lead the webhook has already delivered. Every channel failure is logged.
  * Only imported by the route handler, never by client components (it reads secrets from process.env).
  */
+import { after } from "next/server";
 import nodemailer from "nodemailer";
 import { moduleLabel, timeLabel } from "@/lib/leads";
 import { siteConfig } from "@/lib/siteConfig";
 
-const WEBHOOK_TIMEOUT_MS = 6000;
+const WEBHOOK_TIMEOUT_MS = 10_000; // Apps Script cold starts can take several seconds
 
 /** SMTP settings from env, or null when any required value is missing. */
 function smtpConfig() {
-  const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_SECURE, SMTP_FROM } = process.env;
+  const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM } = process.env;
   if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) return null;
   const port = Number(SMTP_PORT) || 587;
   return {
     transport: {
       host: SMTP_HOST,
       port,
-      secure: SMTP_SECURE ? SMTP_SECURE === "true" : port === 465, // 465 = implicit TLS, 587 = STARTTLS
+      secure: port === 465, // 465 = implicit TLS, 587 = STARTTLS
       auth: { user: SMTP_USER, pass: SMTP_PASS },
-      connectionTimeout: 10_000,
-      greetingTimeout: 10_000,
-      socketTimeout: 15_000,
+      connectionTimeout: 8000, // covers DNS and every address tried, so a blocked port fails within 8 s
+      greetingTimeout: 8000,
+      socketTimeout: 10_000,
     },
     from: SMTP_FROM || `"Bitots Website" <${SMTP_USER || siteConfig.email}>`,
   };
@@ -142,7 +145,31 @@ async function sendEmail(config, lead, receiverEmail) {
   });
 }
 
-async function postWebhook(url, lead) {
+/** Webhook settings from env, or null when unset. LEAD_WEBHOOK_* are the older names, still honoured. */
+function webhookConfig() {
+  const url = process.env.LEADS_WEBHOOK_URL || process.env.LEAD_WEBHOOK_URL;
+  return url ? { url, secret: process.env.LEADS_WEBHOOK_SECRET || process.env.LEAD_WEBHOOK_SECRET } : null;
+}
+
+/**
+ * Form services report some failures inside a 200 response: Web3Forms answers { success: false }, and Apps Script
+ * shows script errors and sign-in prompts as an HTML page. Return a reason, or "" when the lead was accepted.
+ */
+function webhookRejection(res, text) {
+  if (!res.ok) return `HTTP ${res.status}`;
+  if (text.trim().toLowerCase() === "forbidden") return "forbidden (check LEADS_WEBHOOK_SECRET)";
+  const isGoogle = /(^|\.)(google|googleusercontent)\.com$/.test(new URL(res.url).hostname);
+  if (isGoogle && /^\s*</.test(text)) return "Apps Script returned an HTML page (script error, or access is not set to Anyone)";
+  try {
+    const body = JSON.parse(text);
+    if (body?.success === false || body?.ok === false) return "endpoint reported a failure";
+  } catch {
+    // Plain-text replies such as "ok" are fine.
+  }
+  return "";
+}
+
+async function postWebhook({ url, secret }, lead) {
   // Flat values only, so each key maps straight onto a spreadsheet column.
   const { utm = {}, ...rest } = lead;
   const body = {
@@ -152,17 +179,22 @@ async function postWebhook(url, lead) {
       .map(([k, v]) => `${k}=${v}`)
       .join("&"),
     receivedAtIST: istTime(lead.receivedAt),
+    // Ready-made email, so a script only has to forward it.
+    subject: subjectFor(lead),
+    message: textEmail(lead),
   };
-  // Apps Script web apps cannot read request headers, so the shared secret travels in the body.
-  if (process.env.LEAD_WEBHOOK_SECRET) body.token = process.env.LEAD_WEBHOOK_SECRET;
+  // Apps Script web apps cannot read request headers, so the secret travels in the body. Web3Forms calls it access_key.
+  if (secret) body[new URL(url).hostname === "api.web3forms.com" ? "access_key" : "token"] = secret;
   const res = await fetch(url, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(WEBHOOK_TIMEOUT_MS),
     redirect: "follow", // Apps Script answers with a 302 to script.googleusercontent.com
   });
-  if (!res.ok) throw new Error(`Webhook responded ${res.status}`);
+  const text = await res.text();
+  const rejection = webhookRejection(res, text);
+  if (rejection) throw new Error(`${rejection}. Response: ${text.replace(/\s+/g, " ").slice(0, 200)}`);
 }
 
 /** Boxed, readable console block for local development (or as a last-resort record in server logs). */
@@ -174,35 +206,51 @@ export function formatLeadForConsole(lead) {
   return [`┌${bar}`, `│ ${subjectFor(lead)}`, `├${bar}`, ...lines.map((l) => `│ ${l}`), `└${bar}`].join("\n");
 }
 
+/** One-line reason for the runtime log, with the codes needed to tell a blocked port from a bad password. */
+function describeError(err) {
+  const codes = [err?.code, err?.command, err?.responseCode, err?.cause?.code].filter((c) => c && typeof c !== "object");
+  return `${err?.message || err}${codes.length ? ` (${codes.join(", ")})` : ""}`;
+}
+
+/** Run one delivery channel; log its failure, then rethrow so Promise.any moves on to the other channel. */
+async function attempt(channel, lead, send) {
+  try {
+    await send();
+    return channel;
+  } catch (err) {
+    console.error(`[demo-request] ${lead.reference} ${channel} failed: ${describeError(err)}`);
+    throw err;
+  }
+}
+
 /**
- * Deliver a validated lead; the email goes to `receiverEmail` (chosen by the route handler). Returns
- *   { mode: "email" | "webhook" | "dev-logged" | "failed", email, webhook }
- * where email / webhook are "sent" | "failed" | "skipped".
+ * Deliver a validated lead; the SMTP email goes to `receiverEmail` (chosen by the route handler). Returns
+ *   { mode: "email" | "webhook" | "dev-logged" | "failed" }
+ * where email / webhook is the first channel that accepted the lead.
  */
 export async function deliverLead(lead, { receiverEmail }) {
   const smtp = smtpConfig();
-  const webhookUrl = process.env.LEAD_WEBHOOK_URL;
+  const webhook = webhookConfig();
 
-  const [email, webhook] = await Promise.allSettled([
-    smtp ? sendEmail(smtp, lead, receiverEmail) : Promise.resolve("skipped"),
-    webhookUrl ? postWebhook(webhookUrl, lead) : Promise.resolve("skipped"),
-  ]);
+  const attempts = [];
+  if (webhook) attempts.push(attempt("webhook", lead, () => postWebhook(webhook, lead)));
+  if (smtp) attempts.push(attempt("email", lead, () => sendEmail(smtp, lead, receiverEmail)));
 
-  const status = (r) => (r.status === "rejected" ? "failed" : r.value === "skipped" ? "skipped" : "sent");
-  const result = { email: status(email), webhook: status(webhook) };
-
-  if (email.status === "rejected") console.error(`[demo-request] ${lead.reference} email failed:`, email.reason?.message || email.reason);
-  if (webhook.status === "rejected") console.error(`[demo-request] ${lead.reference} webhook failed:`, webhook.reason?.message || webhook.reason);
-
-  if (result.email === "sent") return { mode: "email", ...result };
-  if (result.webhook === "sent") return { mode: "webhook", ...result };
-
-  if (!smtp && process.env.NODE_ENV !== "production") {
-    console.info(`\n[demo-request] SMTP not configured — lead logged instead of emailed:\n${formatLeadForConsole(lead)}\n`);
-    return { mode: "dev-logged", ...result };
+  if (attempts.length) {
+    after(Promise.allSettled(attempts)); // let the slower channel finish after the response is sent
+    try {
+      return { mode: await Promise.any(attempts) };
+    } catch {
+      // Every channel failed; each one has logged its reason.
+    }
+  } else if (process.env.NODE_ENV !== "production") {
+    console.info(`\n[demo-request] No SMTP or webhook configured — lead logged instead of sent:\n${formatLeadForConsole(lead)}\n`);
+    return { mode: "dev-logged" };
+  } else {
+    console.error("[demo-request] No delivery channel configured. Set LEADS_WEBHOOK_URL, or SMTP_HOST, SMTP_USER and SMTP_PASS.");
   }
 
-  // Nothing delivered in production: keep the full lead in the server log so it can be recovered.
-  console.error(`[demo-request] ${lead.reference} NOT DELIVERED (email: ${result.email}, webhook: ${result.webhook}):\n${formatLeadForConsole(lead)}`);
-  return { mode: "failed", ...result };
+  // Nothing delivered: keep the full lead in the server log so it can be recovered.
+  console.error(`[demo-request] ${lead.reference} NOT DELIVERED:\n${formatLeadForConsole(lead)}`);
+  return { mode: "failed" };
 }

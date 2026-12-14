@@ -266,14 +266,22 @@ export default function BookDemoForm({ defaultMode = "demo", allowModeSwitch = f
           website: honeypot.current?.value ?? "",
         }),
       });
-      const body = await res.json().catch(() => ({}));
-      if (res.ok && body.ok) {
-        setReference(body.reference);
+      // Read text first: a 502/504 from the hosting proxy is an HTML page, not our JSON, and is not a connection problem.
+      const raw = await res.text();
+      let data = null;
+      try {
+        data = JSON.parse(raw);
+      } catch {}
+      if (res.ok && data?.ok) {
+        setReference(data.reference);
         setStatus("success");
         return;
       }
-      if (body.fieldErrors) setServerFieldErrors(body.fieldErrors);
-      setServerError(body.error || `Something went wrong. Please try again, or call ${primaryPhone.display}.`);
+      if (data?.fieldErrors) setServerFieldErrors(data.fieldErrors);
+      setServerError(
+        data?.error ||
+          `Our server couldn't process your request (error ${res.status}). Please try again, or call ${primaryPhone.display}.`,
+      );
     } catch {
       setServerError("We couldn't reach our server. Check your connection and try again, or message us on WhatsApp.");
     }
